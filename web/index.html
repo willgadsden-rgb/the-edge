@@ -214,10 +214,10 @@
                 <tr>
                   <th class="p-3">Pos</th><th class="p-3 font-sans">Horse</th><th class="p-3">Margin</th>
                   <th class="p-3" title="Starting price / Betfair SP">SP / BSP</th>
-                  <th class="p-3 text-[#ffa366]" title="Our price before the race">Our price</th>
-                  <th class="p-3" title="Form rating before the race, in lengths vs par">Form L</th>
+                  <th class="p-3 text-[#ffa366] hidden md:table-cell" title="Our price before the race">Our price</th>
+                  <th class="p-3 hidden md:table-cell" title="Form rating before the race, in lengths vs par">Form L</th>
                   <th class="p-3 text-white" title="Form King rating for this run">Ran</th>
-                  <th class="p-3 font-sans">Stewards</th>
+                  <th class="p-3 font-sans hidden md:table-cell">Stewards</th>
                 </tr>
               </thead>
               <tbody id="reviewBody" class="divide-y divide-[#1e2638]"></tbody>
@@ -780,21 +780,21 @@
         </div>
         ${block('Last runs', `<div class="overflow-x-auto"><table class="w-full text-xs">
           <thead class="text-gray-500 uppercase text-[10px]"><tr>
-            <th class="text-left py-2 pr-3">Date</th><th class="text-left pr-3">Track</th><th class="px-2">Dist</th><th class="text-left px-2">Class</th><th class="text-left px-2">Going</th><th class="px-2">Prep</th>
-            <th class="px-2">Fin</th><th class="px-2">Margin</th><th class="px-2">800/400</th><th class="px-2">Rating</th><th class="px-2">SP</th><th class="px-2" data-tip="Wins since, out of the runners in that race: a strong number means the race was a good one">Out of it</th><th class="text-left pl-3">Stewards</th></tr></thead>
+            <th class="text-left py-2 pr-3">Date</th><th class="text-left pr-3">Track</th><th class="px-2">Dist</th><th class="text-left px-2 hidden md:table-cell">Class</th><th class="text-left px-2 hidden md:table-cell">Going</th><th class="px-2 hidden md:table-cell">Prep</th>
+            <th class="px-2">Fin</th><th class="px-2">Margin</th><th class="px-2 hidden md:table-cell">800/400</th><th class="px-2">Rating</th><th class="px-2 hidden md:table-cell">SP</th><th class="px-2 hidden md:table-cell" data-tip="Wins since, out of the runners in that race: a strong number means the race was a good one">Out of it</th><th class="text-left pl-3 hidden md:table-cell">Stewards</th></tr></thead>
           <tbody>${runs.map(x => `
             <tr class="border-t border-[#1e2638]">
               <td class="py-2 pr-3 whitespace-nowrap">${esc(x.date || '')}</td>
               <td class="pr-3 whitespace-nowrap">${x.rid ? `<button class="hover:text-[#ff6600] underline decoration-dotted decoration-gray-600 underline-offset-4" data-tip="Open this race: the whole field, what each one rated and what they have done since" onclick='event.stopPropagation();openPastRace(${jsq(x.rid)}, ${jsq(r.horse_name)})'>${esc(x.track || '')}</button>` : esc(x.track || '')}</td>
               <td class="text-center px-2">${x.dist ?? ''}</td>
-              <td class="px-2 whitespace-nowrap text-gray-400" data-tip="${esc(x.rname || '')}">${esc(x.class || '')}</td>
-              <td class="px-2 whitespace-nowrap">${esc(x.going || '')}</td><td class="text-center px-2">${x.prep ?? ''}</td>
+              <td class="px-2 whitespace-nowrap text-gray-400 hidden md:table-cell" data-tip="${esc(x.rname || '')}">${esc(x.class || '')}</td>
+              <td class="px-2 whitespace-nowrap hidden md:table-cell">${esc(x.going || '')}</td><td class="text-center px-2 hidden md:table-cell">${x.prep ?? ''}</td>
               <td class="text-center px-2 ${x.pos === 1 ? 'text-emerald-400 font-bold' : ''}">${x.pos ?? ''}${x.field ? '/' + x.field : ''}</td>
               <td class="text-center px-2">${x.pos === 1 ? signed(x.margin, 1) : num(x.margin === null ? null : Math.abs(x.margin), 1)}</td>
-              <td class="text-center px-2 text-gray-400">${x.pos800 ?? x.settle ?? '–'}${x.pos400 ? ' / ' + x.pos400 : ''}</td>
+              <td class="text-center px-2 text-gray-400 hidden md:table-cell">${x.pos800 ?? x.settle ?? '–'}${x.pos400 ? ' / ' + x.pos400 : ''}</td>
               <td class="text-center px-2 font-bold ${ratingClass(x.rating, par, race)}">${num(x.rating, 1)}</td>
-              <td class="text-center px-2">${money(x.sp)}</td><td class="text-center px-2">${outOfRace(x)}</td>
-              <td class="pl-3 font-sans ${x.comment ? 'text-amber-300' : 'text-gray-600'}">${esc(x.comment || '')}${runFlagChips(x)}</td>
+              <td class="text-center px-2 hidden md:table-cell">${money(x.sp)}</td><td class="text-center px-2 hidden md:table-cell">${outOfRace(x)}</td>
+              <td class="pl-3 font-sans hidden md:table-cell ${x.comment ? 'text-amber-300' : 'text-gray-600'}">${esc(x.comment || '')}${runFlagChips(x)}</td>
             </tr>`).join('') || '<tr><td colspan="13" class="py-3 text-gray-500">No race runs on file (first starter).</td></tr>'}</tbody>
         </table></div>`)}
       </div>`;
@@ -834,10 +834,10 @@
         <td class="p-3 font-sans text-white font-bold"><button class="hover:text-[#ff6600]" onclick='openHorse(${JSON.stringify(r.horse_name).replace(/'/g, "&#39;")})'>${r.saddlecloth ?? ''}. ${esc(r.horse_name)}</button> ${bbButton(r.horse_name, 'meeting review', 'star')}</td>
         <td class="p-3">${r.finish_pos === 1 ? signed(r.margin, 1) : num(r.margin === null ? null : Math.abs(r.margin), 1)}</td>
         <td class="p-3">${money(r.result_sp)} / ${money(r.result_bsp)}</td>
-        <td class="p-3 text-[#ffa366]">${money(r.fair_price)}</td>
-        <td class="p-3 ${formClass(r.form_gap_l)}">${signed(r.form_gap_l, 1, 'L')}</td>
+        <td class="p-3 text-[#ffa366] hidden md:table-cell">${money(r.fair_price)}</td>
+        <td class="p-3 hidden md:table-cell ${formClass(r.form_gap_l)}">${signed(r.form_gap_l, 1, 'L')}</td>
         <td class="p-3 text-white">${num(r.result_rating, 1)}</td>
-        <td class="p-3 font-sans ${r.result_comment ? 'text-amber-300' : 'text-gray-600'}">${esc(r.result_comment || '')}</td>
+        <td class="p-3 font-sans hidden md:table-cell ${r.result_comment ? 'text-amber-300' : 'text-gray-600'}">${esc(r.result_comment || '')}</td>
       </tr>`;
     }).join('');
   }
