@@ -1,0 +1,28 @@
+# Backfill real jockey silks (racing.com) onto public.edge_runners for a date
+# range. No Form King credits. The daily harvest already fetches silks for the
+# day it runs; this is for filling in past meetings.
+name: Backfill silks
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "From date YYYY-MM-DD"
+        required: true
+      to:
+        description: "To date YYYY-MM-DD"
+        required: true
+jobs:
+  silks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - env:
+          RACING_API_KEY: ${{ secrets.RACING_API_KEY }}
+          RACING_API_URL: ${{ secrets.RACING_API_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python racing_silks.py --from "${{ inputs.from }}" --to "${{ inputs.to }}"

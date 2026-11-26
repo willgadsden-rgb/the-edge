@@ -767,6 +767,11 @@ def main(argv=None):
     db.commit()
     if cards and not args.no_publish:
         publish_all(db, cards)
+        try:        # real silks from racing.com (supplement only; never breaks the harvest)
+            import racing_silks
+            racing_silks.store_silks(db, [date_iso])
+        except Exception as exc:
+            print("SILKS FAILED: {}".format(exc), file=sys.stderr)
     db.close()
     return 1 if failed and failed == len(todays) else 0
 

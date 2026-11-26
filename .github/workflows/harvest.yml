@@ -40,6 +40,8 @@ jobs:
           FORMKING_API_KEY: ${{ secrets.FORMKING_API_KEY }}
           FORMKING_BASE_URL: ${{ secrets.FORMKING_BASE_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RACING_API_KEY: ${{ secrets.RACING_API_KEY }}
+          RACING_API_URL: ${{ secrets.RACING_API_URL }}
           HARVEST_MAX_MEETINGS: "8"
           HARVEST_DATE: ${{ inputs.date }}
         run: |

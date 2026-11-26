@@ -364,6 +364,7 @@
     <div id="horseBody" class="max-w-5xl mx-auto my-4 md:my-10 bg-[#11151d] border border-[#1e2638] rounded-xl p-4 md:p-6 shadow-2xl"></div>
   </div>
 
+<script src="silks.js"></script>
 <script src="features.js"></script>
 <script src="race-tabs.js"></script>
 <script src="compare.js"></script>
@@ -608,7 +609,7 @@
       const steam = firm !== null && firm !== undefined && firm > 15 ? ' <span class="text-emerald-400" title="Firming in the market">▲</span>' : firm < -15 ? ' <span class="text-red-400" title="Drifting">▼</span>' : '';
       return `
         <tr class="runner-row ${r._scratched ? 'scratched' : ''}" onclick="toggleRow('${race.race_id}', ${JSON.stringify(r.horse_name).replace(/"/g, '&quot;')})">
-          <td class="p-3 text-gray-400 font-bold">${r.saddlecloth ?? ''}</td>
+          <td class="p-3 text-gray-400 font-bold"><span class="inline-flex items-center gap-1.5">${typeof silkMarkup === 'function' ? silkMarkup(r, 22) : ''}<span>${r.saddlecloth ?? ''}</span></span></td>
           <td class="p-3 font-sans">
             <div class="text-white font-bold">${finishChip(r, race)}<button class="hover:text-[#ff6600] underline decoration-dotted decoration-gray-600 underline-offset-4" title="Open full form" onclick='event.stopPropagation();openHorse(${JSON.stringify(r.horse_name).replace(/'/g, "&#39;")})'>${esc(r.horse_name)}</button> ${r.gear_changes ? `<span class="pill sect-yellow ml-1" title="${esc(r.gear_changes)}">GEAR</span>` : ''}${avgBadge(r)}${upgradeBadge(r)} <span class="inline-flex flex-wrap gap-0.5 align-middle ml-1">${angleTags(r, race)}${goingTag(r, race)}</span></div>
             <div class="text-[10px] text-gray-500">${esc(r.jockey || '–')}${r.apprentice_claim ? ` (a${num(r.apprentice_claim, 1)})` : ''} · ${esc(r.trainer || '–')} · ${num(r.weight, 1)}kg ${riderTags(r)}</div>
