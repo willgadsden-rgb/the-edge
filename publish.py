@@ -556,6 +556,37 @@ def publish_card(db, card, model=None, published_at=None):
     return counts
 
 
+def sync_result_ratings(db):
+    """Fill result_rating on already-run runners from the stored run's Form King
+    wfa_rating (the same scale the site shows for form_par and the form worm).
+
+    publish_card can only read result_rating off the result on the card, which
+    does not carry the per-run rating at jump time, so a freshly run or a
+    back-published race shows "rating pending" for every runner. The rating lands
+    in edge.runs on a later pull; this copies it across so every already-run race
+    is rated. Idempotent: only fills rows still missing a rating, so it never
+    overwrites a value already published. Returns the number of rows filled.
+    """
+    cur = db.conn.cursor()
+    if db.kind == "postgres":
+        cur.execute(
+            "UPDATE public.edge_runners rn SET result_rating = r.wfa_rating "
+            "FROM edge.runs r "
+            "WHERE rn.race_id = r.race_id AND rn.horse_name = r.horse_name "
+            "AND rn.result_rating IS NULL AND r.wfa_rating IS NOT NULL")
+    else:
+        cur.execute(
+            "UPDATE edge_runners SET result_rating = ("
+            "  SELECT r.wfa_rating FROM runs r "
+            "  WHERE r.race_id = edge_runners.race_id AND r.horse_name = edge_runners.horse_name) "
+            "WHERE result_rating IS NULL AND EXISTS ("
+            "  SELECT 1 FROM runs r WHERE r.race_id = edge_runners.race_id "
+            "  AND r.horse_name = edge_runners.horse_name AND r.wfa_rating IS NOT NULL)")
+    n = cur.rowcount
+    db.commit()
+    return n
+
+
 def _rec3(text):
     m = re.match(r"^(\d+):(\d+)-(\d+)-(\d+)", str(text or ""))
     return tuple(int(x) for x in m.groups()) if m else None

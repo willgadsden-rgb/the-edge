@@ -631,6 +631,11 @@ def publish_all(db, cards):
             except Exception as exc:
                 db.conn.rollback()
                 print("STARS FAILED: {}".format(exc), file=sys.stderr)
+        try:
+            print("Result ratings synced: {}".format(publish.sync_result_ratings(db)))
+        except Exception as exc:
+            db.conn.rollback()
+            print("RESULT RATING SYNC FAILED: {}".format(exc), file=sys.stderr)
     except Exception as exc:
         print("PUBLISH FAILED: {}".format(exc), file=sys.stderr)
 
