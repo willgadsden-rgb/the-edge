@@ -172,17 +172,17 @@
                   <tr>
                     <th class="p-3" title="Saddlecloth number">TAB</th>
                     <th class="p-3 font-sans" title="Horse, jockey and trainer">Horse</th>
-                    <th class="p-3" title="Barrier">Bar</th>
-                    <th class="p-3" title="Expected settling position from its real in-run history (1 = leader)">Map</th>
+                    <th class="p-3 hidden md:table-cell" title="Barrier">Bar</th>
+                    <th class="p-3 hidden md:table-cell" title="Expected settling position from its real in-run history (1 = leader)">Map</th>
                     <th class="p-3 text-white" title="Form rating: its expected run today in lengths against the median winner of this class at this level of track">Form L</th>
-                    <th class="p-3" title="Its best relevant recent run, in lengths against the same par">Ceiling</th>
-                    <th class="p-3" title="How much relevant recent form the rating stands on">Conf</th>
-                    <th class="p-3" title="Run number this preparation; ★ = its best stage on record">Prep</th>
-                    <th class="p-3" title="The model's win chance before the market blend">Model</th>
+                    <th class="p-3 hidden md:table-cell" title="Its best relevant recent run, in lengths against the same par">Ceiling</th>
+                    <th class="p-3 hidden md:table-cell" title="How much relevant recent form the rating stands on">Conf</th>
+                    <th class="p-3 hidden md:table-cell" title="Run number this preparation; ★ = its best stage on record">Prep</th>
+                    <th class="p-3 hidden md:table-cell" title="The model's win chance before the market blend">Model</th>
                     <th class="p-3 text-[#ffa366]" title="Our price: model blended with the de-vigged market, re-normalised to a 100% book">True Odds</th>
                     <th class="p-3 text-white" title="Current Form King price (average across bookmakers)">Live</th>
                     <th class="p-3" title="Value against our price after commission">Edge</th>
-                    <th class="p-3" title="Minimum acceptable odds: don't take less than this">Min</th>
+                    <th class="p-3 hidden md:table-cell" title="Minimum acceptable odds: don't take less than this">Min</th>
                     <th class="p-3" title="Value flag: edge 20%+, price at or above the minimum, between $2.20 and $18">Bet</th>
                   </tr>
                 </thead>
@@ -615,17 +615,17 @@
             <div class="text-[10px] text-gray-500">${esc(r.jockey || '–')}${r.apprentice_claim ? ` (a${num(r.apprentice_claim, 1)})` : ''} · ${esc(r.trainer || '–')} · ${num(r.weight, 1)}kg ${riderTags(r)}</div>
             <div class="mt-1.5">${ratedRuns(r, race)}</div>
           </td>
-          <td class="p-3">${r.barrier ?? ''}</td>
-          <td class="p-3" title="${esc(r.map_zone || '')}">${r.settle_rank ?? '–'}<span class="text-[10px] text-gray-500"> ${esc(zoneShort(r.map_zone))}</span></td>
+          <td class="p-3 hidden md:table-cell">${r.barrier ?? ''}</td>
+          <td class="p-3 hidden md:table-cell" title="${esc(r.map_zone || '')}">${r.settle_rank ?? '–'}<span class="text-[10px] text-gray-500"> ${esc(zoneShort(r.map_zone))}</span></td>
           <td class="p-3 ${formClass(r.form_gap_l)}" title="${esc(formTip(r.form_gap_l))}">${signed(r.form_gap_l, 1, 'L')}</td>
-          <td class="p-3 text-gray-300">${signed(r.ceiling_gap_l, 1, 'L')}</td>
-          <td class="p-3 text-gray-400">${esc(r.form_confidence || '–')}</td>
-          <td class="p-3">${esc(r.prep_stage || '')}${best ? ' <span class="text-[#ff6600]" title="Best stage on record">★</span>' : ''}</td>
-          <td class="p-3 text-gray-300">${r._pmodel === null ? '–' : num(r._pmodel * 100, 1) + '%'}${modBadge(r)}</td>
+          <td class="p-3 text-gray-300 hidden md:table-cell">${signed(r.ceiling_gap_l, 1, 'L')}</td>
+          <td class="p-3 text-gray-400 hidden md:table-cell">${esc(r.form_confidence || '–')}</td>
+          <td class="p-3 hidden md:table-cell">${esc(r.prep_stage || '')}${best ? ' <span class="text-[#ff6600]" title="Best stage on record">★</span>' : ''}</td>
+          <td class="p-3 text-gray-300 hidden md:table-cell">${r._pmodel === null ? '–' : num(r._pmodel * 100, 1) + '%'}${modBadge(r)}</td>
           <td class="p-3 text-[#ffa366] font-bold">${money(r._fair)}</td>
           <td class="p-3 text-white font-bold">${money(r._market)}${steam}${moveChip(r)}</td>
           <td class="p-3 ${r._edge > 0 ? 'text-emerald-400' : 'text-gray-500'}">${r._edge === null ? '–' : signed(r._edge * 100, 0, '%')}</td>
-          <td class="p-3 text-gray-400">${money(r._mao)}</td>
+          <td class="p-3 text-gray-400 hidden md:table-cell">${money(r._mao)}</td>
           <td class="p-3">${resulted ? resultCell(r) : betCell(r, race)}</td>
         </tr>
         ${open ? `<tr><td colspan="14" class="px-4 py-5 md:px-6 bg-[#0d1117]">${detailPanel(r, race)}</td></tr>` : ''}`;
