@@ -166,7 +166,7 @@
               <span id="liveOddsIndicator" class="hidden px-2 py-1 bg-emerald-900/30 text-emerald-400 border border-emerald-500/50 rounded text-[10px] uppercase tracking-widest pulse-green font-bold"></span>
             </div>
             <div id="modsPanel" class="hidden p-5 border-b border-[#1e2638] bg-[#0b0f15]"></div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto hidden md:block">
               <table class="w-full text-left font-mono-numbers text-xs">
                 <thead class="bg-[#0d1117] text-gray-500 uppercase text-[10px] tracking-wider border-b border-[#1e2638]">
                   <tr>
@@ -189,6 +189,7 @@
                 <tbody id="runnersTableBody" class="divide-y divide-[#1e2638]"></tbody>
               </table>
             </div>
+            <div id="runnersCards" class="md:hidden p-2 space-y-2"></div>
           </div>
           <div id="lengthsLadder"></div>
           <p class="text-[11px] text-gray-500">Click a runner for its last runs and stewards' comments. Prices re-calculate when you refresh them; scores update when you Sync.</p>
@@ -576,6 +577,32 @@
 
   function formClass(v) { return v === null || v === undefined ? 'text-gray-500' : v >= 3 ? 'text-emerald-400 font-bold' : v >= 0 ? 'text-emerald-300' : v >= -2 ? 'text-amber-300' : 'text-red-400'; }
 
+  // Phone-only card for one runner (desktop keeps the full table). Same data and
+  // helpers as the table row, laid out as a stacked card: silk + name, a W/J/T
+  // line, four key boxes, signal chips, then the full detail on tap.
+  function runnerCard(r, race, resulted) {
+    const open = S.expanded === race.race_id + '|' + r.horse_name;
+    const hq = JSON.stringify(r.horse_name).replace(/"/g, '&quot;');
+    const box = (label, val, cls) => `<div class="bg-[#0d1117] border border-[#1e2638] rounded-lg py-1.5 text-center"><div class="text-[9px] text-gray-500 uppercase tracking-wide">${label}</div><div class="font-bold font-mono-numbers text-sm ${cls}">${val}</div></div>`;
+    const boxes = resulted
+      ? `${box('SP', money(r.result_sp), 'text-gray-200')}${box('BSP', money(r.result_bsp), 'text-gray-200')}${box('Margin', r.finish_pos === 1 ? signed(r.margin, 1) : num(r.margin === null ? null : Math.abs(r.margin), 1), 'text-gray-200')}${box('Ran', r.result_rating ? num(r.result_rating, 1) : '–', 'text-white')}`
+      : `${box('True', money(r._fair), 'text-[#ffa366]')}${box('Live', money(r._market), 'text-white')}${box('Edge', r._edge === null ? '–' : signed(r._edge * 100, 0, '%'), r._edge > 0 ? 'text-emerald-400' : 'text-gray-400')}${box('Form L', signed(r.form_gap_l, 1, 'L'), formClass(r.form_gap_l))}`;
+    const signals = `${angleTags(r, race)}${goingTag(r, race)}${avgBadge(r)}${upgradeBadge(r)}`;
+    return `<div class="bg-[#11151d] border border-[#1e2638] rounded-xl p-3 ${r._scratched ? 'opacity-40' : ''}" onclick="toggleRow('${race.race_id}', ${hq})">
+      <div class="flex items-center gap-2.5">
+        ${typeof silkMarkup === 'function' ? silkMarkup(r, 34) : ''}
+        <div class="min-w-0 flex-1">
+          <div class="text-white font-bold text-[15px] leading-tight">${resulted ? finishChip(r, race) : ''}${r.saddlecloth ?? ''}. ${esc(r.horse_name)}${r.barrier ? ` <span class="text-gray-500 font-normal text-xs">(${r.barrier})</span>` : ''}</div>
+          <div class="text-[11px] text-gray-400 mt-0.5">${num(r.weight, 1)}kg · ${esc(r.jockey || '–')} · ${esc(r.trainer || '–')}</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-4 gap-2 mt-3">${boxes}</div>
+      ${signals.trim() ? `<div class="mt-2 flex flex-wrap gap-1 items-center">${signals}</div>` : ''}
+      ${!resulted ? `<div class="mt-2" onclick="event.stopPropagation()">${betCell(r, race)}</div>` : ''}
+      ${open ? `<div class="mt-3 pt-3 border-t border-[#1e2638]" onclick="event.stopPropagation()">${detailPanel(r, race)}</div>` : ''}
+    </div>`;
+  }
+
   function renderRace(race) {
     if (!race) return;
     const allRows = S.runners[race.race_id] || [];
@@ -630,6 +657,8 @@
         </tr>
         ${open ? `<tr><td colspan="14" class="px-4 py-5 md:px-6 bg-[#0d1117]">${detailPanel(r, race)}</td></tr>` : ''}`;
     }).join('') || '<tr><td colspan="14" class="p-10 text-center text-gray-500">No runners.</td></tr>';
+    const _cardsEl = document.getElementById('runnersCards');
+    if (_cardsEl) _cardsEl.innerHTML = rows.map(r => runnerCard(r, race, resulted)).join('') || '<div class="text-gray-500 p-6 text-center">No runners.</div>';
   }
 
   let _mapResize = null;
