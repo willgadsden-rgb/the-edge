@@ -34,6 +34,8 @@
     .rt-btn { padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; background:#11151d; color:#9ca3af; border:1px solid #1e2638; white-space:nowrap; }
     .rt-btn:hover { color:#fff; }
     .rt-btn.active { background:#ff6600; color:#000; border-color:#ff6600; }
+    .no-scrollbar::-webkit-scrollbar { display:none; }
+    .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
     .map-track { background: repeating-linear-gradient(90deg, rgba(16,185,129,.035) 0 60px, rgba(16,185,129,.06) 60px 120px), #0b1310; }
     .map-lane { border-top: 1px dashed rgba(255,255,255,.06); }
     .map-rail { height: 4px; background: linear-gradient(90deg, #d1d5db, #f9fafb); box-shadow: 0 0 8px rgba(255,255,255,.25); }
@@ -69,7 +71,8 @@
   </aside>
 
   <main class="flex-1 flex flex-col overflow-y-auto bg-[#090c10]">
-    <header class="bg-[#0d1117] p-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#1e2638] sticky top-0 z-30">
+    <div class="sticky top-0 z-30 bg-[#0d1117]">
+    <header class="bg-[#0d1117] p-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#1e2638]">
       <div class="flex flex-wrap items-center gap-3">
         <select id="meetingSelect" onchange="loadMeeting(this.value)" class="syn-input w-56 px-3 py-2 font-bold"></select>
         <input type="date" id="calendarInput" class="syn-input py-1.5 px-3 bg-[#11151d] text-white" />
@@ -103,6 +106,7 @@
       <button onclick="switchTab('guide')" id="mtab-guide-btn" class="nav-tab px-3 py-1.5 rounded-lg font-bold text-xs">Guide</button>
     </nav>
     <div id="statusBar" class="hidden px-6 py-2 text-xs font-mono-numbers border-b border-[#1e2638] bg-[#0d1117]"></div>
+    </div>
 
     <div class="p-4 md:p-6">
       <!-- LIVE CARDS -->
@@ -583,20 +587,30 @@
   function runnerCard(r, race, resulted) {
     const open = S.expanded === race.race_id + '|' + r.horse_name;
     const hq = JSON.stringify(r.horse_name).replace(/"/g, '&quot;');
+    const best = r.best_stage && r.best_stage === r.prep_stage;
     const box = (label, val, cls) => `<div class="bg-[#0d1117] border border-[#1e2638] rounded-lg py-1.5 text-center"><div class="text-[9px] text-gray-500 uppercase tracking-wide">${label}</div><div class="font-bold font-mono-numbers text-sm ${cls}">${val}</div></div>`;
-    const boxes = resulted
+    const boxS = (label, val, cls) => `<div class="bg-[#0d1117] border border-[#1e2638] rounded-lg py-1.5 text-center"><div class="text-[9px] text-gray-500 uppercase tracking-wide">${label}</div><div class="font-bold font-mono-numbers text-xs leading-tight truncate px-0.5 ${cls}">${val}</div></div>`;
+    // Row 1: pricing (upcoming) or result (run races)
+    const priceRow = resulted
       ? `${box('SP', money(r.result_sp), 'text-gray-200')}${box('BSP', money(r.result_bsp), 'text-gray-200')}${box('Margin', r.finish_pos === 1 ? signed(r.margin, 1) : num(r.margin === null ? null : Math.abs(r.margin), 1), 'text-gray-200')}${box('Ran', r.result_rating ? num(r.result_rating, 1) : '–', 'text-white')}`
       : `${box('True', money(r._fair), 'text-[#ffa366]')}${box('Live', money(r._market), 'text-white')}${box('Edge', r._edge === null ? '–' : signed(r._edge * 100, 0, '%'), r._edge > 0 ? 'text-emerald-400' : 'text-gray-400')}${box('Form L', signed(r.form_gap_l, 1, 'L'), formClass(r.form_gap_l))}`;
-    const signals = `${angleTags(r, race)}${goingTag(r, race)}${avgBadge(r)}${upgradeBadge(r)}`;
+    // Row 2: form profile. Run races swap Model (frozen) for Form L.
+    const formRow = resulted
+      ? `${box('Form L', signed(r.form_gap_l, 1, 'L'), formClass(r.form_gap_l))}${box('Ceiling', signed(r.ceiling_gap_l, 1, 'L'), 'text-gray-300')}${boxS('Conf', esc(r.form_confidence || '–'), 'text-gray-400')}${boxS('Prep', (esc(r.prep_stage || '–')) + (best ? ' <span class="text-[#ff6600]">★</span>' : ''), 'text-gray-300')}`
+      : `${box('Ceiling', signed(r.ceiling_gap_l, 1, 'L'), 'text-gray-300')}${boxS('Conf', esc(r.form_confidence || '–'), 'text-gray-400')}${boxS('Prep', (esc(r.prep_stage || '–')) + (best ? ' <span class="text-[#ff6600]">★</span>' : ''), 'text-gray-300')}${box('Model', r._pmodel === null ? '–' : num(r._pmodel * 100, 1) + '%', 'text-gray-300')}`;
+    const signals = `${angleTags(r, race)}${goingTag(r, race)}${upgradeBadge(r)}`;
+    const last5 = typeof ratedRuns === 'function' ? ratedRuns(r, race) : '';
     return `<div class="bg-[#11151d] border border-[#1e2638] rounded-xl p-3 ${r._scratched ? 'opacity-40' : ''}" onclick="toggleRow('${race.race_id}', ${hq})">
       <div class="flex items-center gap-2.5">
         ${typeof silkMarkup === 'function' ? silkMarkup(r, 34) : ''}
         <div class="min-w-0 flex-1">
-          <div class="text-white font-bold text-[15px] leading-tight">${resulted ? finishChip(r, race) : ''}${r.saddlecloth ?? ''}. ${esc(r.horse_name)}${r.barrier ? ` <span class="text-gray-500 font-normal text-xs">(${r.barrier})</span>` : ''}</div>
-          <div class="text-[11px] text-gray-400 mt-0.5">${num(r.weight, 1)}kg · ${esc(r.jockey || '–')} · ${esc(r.trainer || '–')}</div>
+          <div class="text-white font-bold text-[15px] leading-tight">${resulted ? finishChip(r, race) : ''}${r.saddlecloth ?? ''}. ${esc(r.horse_name)}${r.barrier ? ` <span class="text-gray-500 font-normal text-xs">(${r.barrier})</span>` : ''}${avgBadge(r)}</div>
+          <div class="text-[11px] text-gray-400 mt-0.5">${num(r.weight, 1)}kg · ${esc(r.jockey || '–')} · ${esc(r.trainer || '–')}${r.settle_rank ? ` · map ${r.settle_rank}` : ''}</div>
         </div>
       </div>
-      <div class="grid grid-cols-4 gap-2 mt-3">${boxes}</div>
+      <div class="grid grid-cols-4 gap-2 mt-3">${priceRow}</div>
+      <div class="grid grid-cols-4 gap-2 mt-2">${formRow}</div>
+      <div class="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar"><span class="text-[9px] text-gray-500 uppercase tracking-wide shrink-0 mr-0.5">Last 5</span>${last5}</div>
       ${signals.trim() ? `<div class="mt-2 flex flex-wrap gap-1 items-center">${signals}</div>` : ''}
       ${!resulted ? `<div class="mt-2" onclick="event.stopPropagation()">${betCell(r, race)}</div>` : ''}
       ${open ? `<div class="mt-3 pt-3 border-t border-[#1e2638]" onclick="event.stopPropagation()">${detailPanel(r, race)}</div>` : ''}
