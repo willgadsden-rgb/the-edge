@@ -198,3 +198,23 @@ def test_trial_note_only_when_it_says_something():
     assert plays.trial_note([], 1) is None
     close = [{"pos": 2, "margin": -1.2, "track": "Pakenham", "dist": 740}]
     assert "beaten 1.2L" in plays.trial_note(close, 1)
+
+
+# ---------------------------------------------------------------- place bets
+def test_place_chances_add_up_to_the_places_paid():
+    win = {"a": 0.35, "b": 0.2, "c": 0.15, "d": 0.1, "e": 0.08, "f": 0.06, "g": 0.04, "h": 0.02}
+    pp = plays.place_probs(win)
+    assert abs(sum(pp.values()) - 3) < 1e-9
+    assert pp["a"] > pp["b"] > pp["h"] and all(0 < v <= 1 for v in pp.values())
+    six = plays.place_probs(dict(list(win.items())[:6]))
+    assert abs(sum(six.values()) - 2) < 1e-9
+
+
+def test_small_fields_pay_no_places():
+    assert plays.place_probs({"a": 0.5, "b": 0.3, "c": 0.1, "d": 0.1}) == {}
+    assert plays.places_paid(4) == 0 and plays.places_paid(5) == 2 and plays.places_paid(8) == 3
+
+
+def test_place_take_price_has_the_buffer():
+    assert plays.place_take(0.5) == 2.2
+    assert plays.place_take(0) is None

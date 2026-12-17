@@ -96,7 +96,7 @@ PUB_TABLES = {
                  ("trial_note", "TEXT")],
     },
     # Paper-bet ledger: a row is written the first time a runner is flagged before
-    # its race and never changed. kind = play | value | fade | top.
+    # its race and never changed. kind = play | value | fade | top | place.
     "edge_paper_bets": {
         "key": ["race_id", "horse_name", "kind"],
         "cols": [("race_id", "TEXT"), ("horse_name", "TEXT"), ("kind", "TEXT"), ("meeting_date", "TEXT"),
@@ -392,6 +392,7 @@ def publish_card(db, card, model=None, published_at=None):
         order = sorted((n for n, f in fms.items() if f.get("gap_l") is not None), key=lambda n: -fms[n]["gap_l"])
         form_rank = {n: i + 1 for i, n in enumerate(order)}
         top_name = max(book, key=lambda n: book[n].get("p_blended") or 0) if book else None
+        place_p = plays.place_probs({n: b.get("p_blended") for n, b in book.items()})
         band_today = plays.going_band(cond)
         fades_on = bool(v2_on and v2 and v2.get("fades_proven"))
         for e, base, proj, signals, tac in scored:
@@ -441,6 +442,15 @@ def publish_card(db, card, model=None, published_at=None):
                         (p_now or 0) * 100, (p_mkt or 0) * 100)))
                 if name == top_name:
                     paper.append(dict(common, kind="top", reasons="top of our book"))
+                pp = place_p.get(name)
+                if pp and pp >= plays.PLACE_MIN_CHANCE:
+                    # A Betfair place bet at the SP with a minimum price (limit on
+                    # close): price = our take price, fair_price = 1 / place chance,
+                    # p = place chance. Graded on the site against the place SP.
+                    paper.append(dict(common, kind="place", price=plays.place_take(pp),
+                                      fair_price=round(1.0 / pp, 2), p=pp, p_market=None,
+                                      reasons="place chance {:.0f}%, {} places paid".format(
+                                          pp * 100, plays.places_paid(len(place_p)))))
             e_rows.append({
                 "jockey_win_pct": prof.get("jockey_12m_win_pct"), "jockey_place_pct": prof.get("jockey_12m_place_pct"),
                 "jockey_rides": prof.get("jockey_12m_rides"), "trainer_win_pct": prof.get("trainer_12m_win_pct"),

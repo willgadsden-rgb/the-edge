@@ -224,7 +224,41 @@ const KIND_INFO = {
   value: ['✅ Value flags', 'Edge 20%+ at $2.20 to $18.'],
   top: ['Top of our book', 'Our most likely winner in every race: the baseline.'],
   fade: ['Fades', 'Runners the model rated 20%+ below the market. These are graded as horses to AVOID: fewer winners than the price implied is the goal.'],
+  place: ['◎ Place bets', 'Every runner with a 45%+ place chance, as a Betfair place bet at the SP with our take price (fair + 10%) as the minimum: a "limit on close" bet. It is matched only if the place SP reaches our take price, and graded at that place SP. Betfair publishes place SPs about two weeks after each month ends, so recent bets wait as "awaiting SP".'],
 };
+const hkeyOf = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
+
+// Place bets: matched when the Betfair place SP reached our take price (b.price).
+async function gradePlaceBets(bets, res, races) {
+  const pb = bets.filter(b => b.kind === 'place');
+  if (!pb.length) return {};
+  const keys = [...new Set(pb.map(b => hkeyOf(b.horse_name)))], dates = [...new Set(pb.map(b => b.meeting_date))];
+  const bf = {};
+  for (let i = 0; i < keys.length; i += 80) {
+    const { data } = await sb.from('edge_bf_results').select('meeting_date,hkey,place_bsp,placed')
+      .in('hkey', keys.slice(i, i + 80)).in('meeting_date', dates);
+    (data || []).forEach(x => { bf[x.meeting_date + '|' + x.hkey] = x; });
+  }
+  const field = {};
+  Object.values(res).forEach(r => { if (!r.scratched) field[r.race_id] = (field[r.race_id] || 0) + 1; });
+  const out = {};
+  pb.forEach(b => {
+    const r = res[b.race_id + '|' + b.horse_name], race = races[b.race_id] || {};
+    const done = !!(race.result_in && r && r.finish_pos && !r.scratched);
+    const n = field[b.race_id] || 0, paid = n >= 8 ? 3 : n >= 5 ? 2 : 0;
+    const x = bf[b.meeting_date + '|' + hkeyOf(b.horse_name)];
+    const placed = x ? !!x.placed : (done ? r.finish_pos <= paid : null);
+    const psp = x && x.place_bsp > 1 ? x.place_bsp : null;
+    const matched = psp ? psp >= b.price : null;
+    const stake = stakeFor(b.price), comm = race.commission ?? 0.08;
+    out[b.race_id + '|' + b.horse_name] = {
+      done, placed, psp, matched, stake,
+      graded: done && psp !== null,
+      plP: done && psp ? (matched ? (placed ? stake * (psp - 1) * (1 - comm) : -stake) : 0) : null,
+    };
+  });
+  return out;
+}
 async function loadRecord() {
   const box = document.getElementById('recordBody');
   box.innerHTML = '<div class="p-6 text-gray-400 text-sm">Grading the paper bets…</div>';
@@ -233,15 +267,17 @@ async function loadRecord() {
   if (error) { box.innerHTML = `<div class="p-6 text-amber-300 text-sm">The paper-bet ledger switches on after the next engine run. (${esc(error.message)})</div>`; return; }
   const ids = [...new Set((bets || []).map(b => b.race_id))];
   const res = {}, races = {};
-  for (let i = 0; i < ids.length; i += 100) {
+  for (let i = 0; i < ids.length; i += 50) {   // 50 races x ~15 runners stays under the API's 1000-row cap
     const [{ data: rs }, { data: ra }] = await Promise.all([
-      sb.from('edge_runners').select('race_id,horse_name,finish_pos,result_bsp,result_sp,scratched').in('race_id', ids.slice(i, i + 100)),
-      sb.from('edge_races').select('race_id,result_in,commission').in('race_id', ids.slice(i, i + 100))]);
+      sb.from('edge_runners').select('race_id,horse_name,finish_pos,result_bsp,result_sp,scratched').in('race_id', ids.slice(i, i + 50)),
+      sb.from('edge_races').select('race_id,result_in,commission').in('race_id', ids.slice(i, i + 50))]);
     (rs || []).forEach(r => { res[r.race_id + '|' + r.horse_name] = r; });
     (ra || []).forEach(r => { races[r.race_id] = r; });
   }
+  const plc = await gradePlaceBets(bets || [], res, races);
   REC.data = (bets || []).map(b => {
     const r = res[b.race_id + '|' + b.horse_name], race = races[b.race_id] || {};
+    if (b.kind === 'place') return { ...b, ...(plc[b.race_id + '|' + b.horse_name] || {}), pos: r ? r.finish_pos : null, scratched: r && r.scratched };
     const done = race.result_in && r && r.finish_pos && !r.scratched;
     const stake = stakeFor(b.price), win = done && r.finish_pos === 1;
     const bsp = done ? r.result_bsp : null, stB = bsp ? stakeFor(bsp) : null;
@@ -250,7 +286,51 @@ async function loadRecord() {
   });
   renderRecord();
 }
+function recordHeader(all) {
+  const tabs = Object.entries(KIND_INFO).map(([k, [l]]) => `<button onclick="REC.kind='${k}';renderRecord()" class="rt-btn ${REC.kind === k ? 'active' : ''}" style="font-size:11px;padding:6px 12px">${l} <span class="opacity-60">${all.filter(b => b.kind === k).length}</span></button>`).join('');
+  return `${typeof tierRecordTiles === 'function' && (S.tierRec || []).length ? `<div class="mb-5"><h3 class="text-white font-black text-lg mb-1">Confidence tiers</h3>
+      <p class="text-[11px] text-gray-500 mb-2">How the Banker, Strong and Place tiers from the Best chances board have actually gone, graded on every race we have priced (not just the paper bets below).</p>${tierRecordTiles(false)}</div>` : ''}
+    <div class="flex flex-wrap gap-2 mb-3">${tabs}</div>`;
+}
+const recTile = (l, v, sub = '', tone = 'text-white') => `<div class="bg-[#0d1117] border border-[#1e2638] rounded-lg p-3"><div class="text-[10px] text-gray-500 uppercase tracking-widest">${l}</div><div class="text-xl font-black font-mono-numbers ${tone}">${v}</div><div class="text-[10px] text-gray-500">${sub}</div></div>`;
+
+function renderPlaceRecord() {
+  const box = document.getElementById('recordBody');
+  const all = REC.data || [], list = all.filter(b => b.kind === 'place');
+  const ran = list.filter(b => b.done), g = ran.filter(b => b.graded), m = g.filter(b => b.matched);
+  const placed = m.filter(b => b.placed).length, exp = m.reduce((a, b) => a + (b.p || 0), 0);
+  const st = m.reduce((a, b) => a + b.stake, 0), pl = m.reduce((a, b) => a + (b.plP || 0), 0);
+  const allPlaced = ran.filter(b => b.placed).length, allExp = ran.reduce((a, b) => a + (b.p || 0), 0);
+  const target = 500, prog = Math.min(100, m.length / target * 100);
+  const money0 = v => (v >= 0 ? '+$' : '−$') + Math.abs(Math.round(v)).toLocaleString();
+  const status = b => b.scratched ? 'SCR' : !b.done ? '…' : b.psp === null ? 'awaiting SP' : b.matched ? 'matched' : 'not matched';
+  box.innerHTML = `
+    ${recordHeader(all)}
+    <p class="text-[11px] text-gray-500 mb-3">${KIND_INFO.place[1]} Written to the ledger before the race and never changed. Staking: to win $100, capped at $75.</p>
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-3">
+      ${recTile('Run', ran.length, `${list.length - ran.length} still to run`)}
+      ${recTile('Placed (all)', ran.length ? `${allPlaced} (${Math.round(allPlaced / ran.length * 100)}%)` : '–', `we expected ${num(allExp, 1)}`, allPlaced >= allExp ? 'text-emerald-400' : 'text-white')}
+      ${recTile('Matched', g.length ? `${m.length} of ${g.length}` : '–', `${ran.length - g.length} awaiting Betfair SP`)}
+      ${recTile('Placed (matched)', m.length ? `${placed} (${Math.round(placed / m.length * 100)}%)` : '–', `we expected ${num(exp, 1)}`, placed >= exp ? 'text-emerald-400' : 'text-white')}
+      ${recTile('P/L at place SP', m.length ? money0(pl) : '–', `on $${Math.round(st).toLocaleString()}, after commission`, pl >= 0 ? 'text-emerald-400' : 'text-red-400')}
+      ${recTile('ROI', st ? signed(pl / st * 100, 1, '%') : '–', 'matched bets only')}
+      ${recTile('Proof progress', `${m.length}/${target}`, `<div class="h-1.5 bg-[#1e2638] rounded mt-1"><div class="h-1.5 rounded bg-sky-500" style="width:${prog}%"></div></div>`)}
+    </div>
+    <div class="overflow-x-auto"><table class="w-full text-left font-mono-numbers text-xs">
+      <thead class="bg-[#0d1117] text-gray-500 uppercase text-[10px] tracking-wider"><tr><th class="p-3">Date</th><th class="p-3 font-sans">Race</th><th class="p-3 font-sans">Horse</th><th class="p-3">Place %</th><th class="p-3">Take</th><th class="p-3">Place SP</th><th class="p-3">Fin</th><th class="p-3 font-sans">Bet</th><th class="p-3">P/L</th></tr></thead>
+      <tbody class="divide-y divide-[#1e2638]">${list.slice(0, 400).map(b => `
+        <tr><td class="p-3 whitespace-nowrap">${esc(b.meeting_date || '')}</td><td class="p-3 font-sans whitespace-nowrap">${esc(b.track || '')} R${b.race_number ?? ''}</td>
+          <td class="p-3 font-sans text-white font-bold">${b.saddlecloth ?? ''}. ${esc(b.horse_name)}</td>
+          <td class="p-3">${b.p ? Math.round(b.p * 100) + '%' : '–'}</td><td class="p-3 text-sky-300">${money(b.price)}</td>
+          <td class="p-3">${money(b.psp)}</td>
+          <td class="p-3 ${b.placed ? 'text-emerald-400 font-bold' : ''}">${b.scratched ? 'SCR' : b.done ? b.pos : '…'}</td>
+          <td class="p-3 font-sans text-[11px] ${b.matched ? 'text-gray-200' : 'text-gray-500'}">${status(b)}</td>
+          <td class="p-3 ${b.plP > 0 ? 'text-emerald-400' : b.plP < 0 ? 'text-red-400' : 'text-gray-500'}">${b.plP === null || b.plP === undefined ? '–' : b.plP === 0 ? '$0' : (b.plP >= 0 ? '+' : '−') + '$' + num(Math.abs(b.plP), 2)}</td></tr>`).join('') || '<tr><td colspan="9" class="p-8 text-center text-gray-500">The first place bets are logged on the next engine run.</td></tr>'}</tbody></table></div>
+    <p class="text-[10px] text-gray-500 mt-2">"Not matched" means the place SP finished under our take price, so a limit-on-close bet would not have been placed (no profit, no loss). Proven means 500+ matched bets with more placings than expected and a positive return after commission.</p>`;
+}
+
 function renderRecord() {
+  if (REC.kind === 'place') return renderPlaceRecord();
   const box = document.getElementById('recordBody');
   const all = REC.data || [], list = all.filter(b => b.kind === REC.kind), g = list.filter(b => b.done);
   const n = g.length, wins = g.filter(b => b.win).length, st = g.reduce((a, b) => a + b.stake, 0), pl = g.reduce((a, b) => a + b.pl, 0);
@@ -260,13 +340,10 @@ function renderRecord() {
   const beat = clv.filter(v => v > 0).length;
   const fade = REC.kind === 'fade';
   const tile = (l, v, sub = '', tone = 'text-white') => `<div class="bg-[#0d1117] border border-[#1e2638] rounded-lg p-3"><div class="text-[10px] text-gray-500 uppercase tracking-widest">${l}</div><div class="text-xl font-black font-mono-numbers ${tone}">${v}</div><div class="text-[10px] text-gray-500">${sub}</div></div>`;
-  const tabs = Object.entries(KIND_INFO).map(([k, [l]]) => `<button onclick="REC.kind='${k}';renderRecord()" class="rt-btn ${REC.kind === k ? 'active' : ''}" style="font-size:11px;padding:6px 12px">${l} <span class="opacity-60">${all.filter(b => b.kind === k).length}</span></button>`).join('');
   const target = 500, prog = Math.min(100, n / target * 100);
   const money0 = v => (v >= 0 ? '+$' : '−$') + Math.abs(Math.round(v)).toLocaleString();
   box.innerHTML = `
-    ${typeof tierRecordTiles === 'function' && (S.tierRec || []).length ? `<div class="mb-5"><h3 class="text-white font-black text-lg mb-1">Confidence tiers</h3>
-      <p class="text-[11px] text-gray-500 mb-2">How the Banker, Strong and Place tiers from the Best chances board have actually gone, graded on every race we have priced (not just the paper bets below).</p>${tierRecordTiles(false)}</div>` : ''}
-    <div class="flex flex-wrap gap-2 mb-3">${tabs}</div>
+    ${recordHeader(all)}
     <p class="text-[11px] text-gray-500 mb-3">${KIND_INFO[REC.kind][1]} Written to the ledger automatically before the race at the published price and never changed. Staking: to win $100, capped at $75.</p>
     <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-3">
       ${tile('Graded', n, `${list.length - n} pending`)}

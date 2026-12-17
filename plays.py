@@ -94,6 +94,64 @@ def is_fade(p, p_market, price, fades_proven):
                 and FADE_BAND[0] <= price <= FADE_BAND[1])
 
 
+# ---------------------------------------------------------------- place bets
+# Place chance: Harville with Benter's discount for 2nd and 3rd (q = p^0.81,
+# s = p^0.65, normalised). Calibrated on our resulted races; same maths as
+# web/chances.js and the public.edge_tier_runners view.
+PLACE_MIN_CHANCE = 0.45          # place chance worth a paper place bet
+PLACE_BUFFER = 1.10              # take price = fair place price x 1.10
+# On every Victorian race of 2025-26 (Betfair win SP -> place chance, against
+# the place SP) runners with a 45%+ place chance placed 8% more often than the
+# place market priced only when its SP was 10%+ over fair: about +3.5% after
+# commission in each year. Fair to +10% broke even.
+
+
+def places_paid(n):
+    """Australian rule: 8+ starters pay 3 places, 5-7 pay 2, 4 or fewer none."""
+    return 3 if n >= 8 else 2 if n >= 5 else 0
+
+
+def place_probs(win_p):
+    """{name: win chance} -> {name: chance of running in the paid places}.
+
+    Empty when the field pays no places. The chances add up to the number of
+    places paid."""
+    names = [n for n, p in win_p.items() if p and p > 0]
+    paid = places_paid(len(names))
+    if not paid:
+        return {}
+    tot = sum(win_p[n] for n in names)
+    p = [win_p[n] / tot for n in names]
+
+    def norm(k):
+        v = [x ** k for x in p]
+        s = sum(v)
+        return [x / s for x in v]
+
+    q, s = norm(0.81), norm(0.65)
+    out = {}
+    for i, name in enumerate(names):
+        p2 = p3 = 0.0
+        for j in range(len(names)):
+            if j == i:
+                continue
+            p2 += p[j] * q[i] / (1 - q[j])
+            if paid == 3:
+                for k in range(len(names)):
+                    if k in (i, j):
+                        continue
+                    d = 1 - s[j] - s[k]
+                    if d > 1e-9:
+                        p3 += p[j] * (q[k] / (1 - q[j])) * (s[i] / d)
+        out[name] = min(1.0, p[i] + p2 + p3)
+    return out
+
+
+def place_take(place_p):
+    """Lowest place price worth taking (a Betfair place 'limit on close' price)."""
+    return round(PLACE_BUFFER / place_p, 2) if place_p and place_p > 0 else None
+
+
 def play_check(r):
     """r: p, p_market, price, fair, map_zone, map_tag, form_rank, form_conf, going, tags, fade.
     Returns (is_play, reasons, misses)."""
