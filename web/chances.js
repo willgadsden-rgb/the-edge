@@ -13,6 +13,13 @@ const TIER = {
             tip: 'Place chance 60%+ but win chance under 30%: better as a place or each-way bet.' },
 };
 
+// Place take price = fair x 1.10. On every Victorian race of 2025-26 (Betfair
+// win SP -> place chance, against the place SP): runners with a 45%+ place
+// chance whose place SP was 10%+ over fair placed 8% more often than the place
+// market priced (A/E 1.08 both years, about +3.5% after commission each year);
+// at fair to 10% over they only broke even.
+const PLACE_BUFFER = 1.10;
+
 // Australian rule: 8+ starters pay 3 places, 5-7 pay 2, 4 or fewer no place betting.
 function placesPaid(n) { return n >= 8 ? 3 : n >= 5 ? 2 : 0; }
 
@@ -94,7 +101,7 @@ function tierRecordTiles(compact = false) {
       ${compact ? '' : `<div class="text-[10px] text-gray-500 mt-0.5">we expected ${Math.round(x.tier === 'PLACE' ? x.pred_place_pct : x.pred_win_pct)}%${x.tier === 'PLACE'
         ? '' : ` · win bets at Betfair SP ${sgn(x.roi_bsp_net)}`}</div>
         <div class="text-[10px] text-gray-500">${x.place_priced
-          ? `place bets at Betfair place SP ${sgn(x.place_roi_net)} (${x.place_priced} priced)${x.place_value_n ? ` · <span class="text-gray-300">at or above our place price ${sgn(x.place_value_roi)} (${x.place_value_n})</span>` : ''}`
+          ? `place bets at Betfair place SP ${sgn(x.place_roi_net)} (${x.place_priced} priced)${x.place_value_n ? ` · <span class="text-gray-300">at our place take price ${sgn(x.place_value_roi)} (${x.place_value_n})</span>` : ''}`
           : 'place returns appear once Betfair publishes the month'}</div>`}
     </div>`;
   };
@@ -135,7 +142,7 @@ function bestChanceRow(race, r) {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
           ${chanceLine(r)}
           ${take && t !== 'PLACE' ? `<span class="text-[11px] font-mono-numbers text-gray-400" title="Our fair win price. Below this the win bet is not worth it.">Win: take <b class="text-[#ffa366]">${money(take)}+</b></span>` : ''}
-          ${r._place > 0 ? `<span class="text-[11px] font-mono-numbers text-gray-400" title="Our fair place price (1 / place chance). Bet the place only at this price or better, e.g. on the Betfair place market.">Place: take <b class="text-sky-300">${money(1 / r._place)}+</b></span>` : ''}
+          ${r._place > 0 ? `<span class="text-[11px] font-mono-numbers text-gray-400" title="Our fair place price plus a 10% buffer. On 2025-26 Betfair data, strong place chances returned a profit only when the place price was at least 10% over fair. Bet the place (Betfair place market) at this price or better.">Place: take <b class="text-sky-300">${money(PLACE_BUFFER / r._place)}+</b></span>` : ''}
           ${now && !resulted && t !== 'PLACE' ? `<span class="text-[11px] font-mono-numbers text-gray-500" title="Average bookmaker price now. It carries the bookies' margin, so it usually sits under our price; Betfair SP is usually better.">bookies ${money(now)}${priceOk ? ' <span class="text-emerald-400">✓</span>' : ''}</span>` : ''}
         </div>
       </div>

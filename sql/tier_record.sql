@@ -61,8 +61,9 @@ select h.race_id, h.horse_name, h.meeting_date, h.p win_p, h.place_p, h.paid, h.
 from h left join public.edge_bf_results b
   on b.meeting_date = h.meeting_date::date and b.hkey = public.edge_hkey(h.horse_name);
 
--- place_value_*: only runners whose place SP was at or above our fair place
--- price (place_p * place_bsp > 1): the bets the "Place: take $X+" rule makes.
+-- place_value_*: only runners whose place SP was at least 10% over our fair
+-- place price (place_p * place_bsp >= 1.1): the bets the "Place: take $X+" rule
+-- makes (web/chances.js PLACE_BUFFER).
 create or replace view public.edge_tier_record with (security_invoker = true) as
 with t as (
   select *, (finish_pos <= paid)::int pl,
@@ -77,8 +78,8 @@ select tier, case tier when 'BANKER' then 1 when 'STRONG' then 2 else 3 end sort
        count(place_pnl) place_priced,
        round(avg(place_bsp) filter (where place_bsp > 1)::numeric, 2) avg_place_bsp,
        round((100 * avg(place_pnl))::numeric, 1) place_roi_net,
-       count(place_pnl) filter (where place_p * place_bsp > 1) place_value_n,
-       round((100 * avg(place_pnl) filter (where place_p * place_bsp > 1))::numeric, 1) place_value_roi,
+       count(place_pnl) filter (where place_p * place_bsp >= 1.1) place_value_n,
+       round((100 * avg(place_pnl) filter (where place_p * place_bsp >= 1.1))::numeric, 1) place_value_roi,
        count(*) filter (where meeting_date >= (current_date - 30)::text) n_30d,
        sum((finish_pos = 1)::int) filter (where meeting_date >= (current_date - 30)::text) wins_30d,
        sum(pl) filter (where meeting_date >= (current_date - 30)::text) places_30d,
