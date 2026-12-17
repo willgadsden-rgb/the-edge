@@ -1,0 +1,29 @@
+# Betfair place prices. Form King has win prices only; Betfair publishes every
+# runner's win and place SP free each month (about two weeks after the month
+# ends). This loads the Victorian rows into public.edge_bf_results so the website can
+# grade place bets at the real place SP. No Form King credits.
+name: Betfair place prices
+on:
+  schedule:
+    - cron: "23 20 * * 1"   # Tuesdays 7:23am AEDT: picks up each new month once published
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "First month YYYY-MM (blank = the last 3 months)"
+        required: false
+        default: ""
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FROM: ${{ inputs.from }}
+        run: |
+          if [ -n "$FROM" ]; then python betfair_place.py --from "$FROM"; else python betfair_place.py; fi

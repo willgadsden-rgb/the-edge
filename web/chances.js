@@ -54,6 +54,8 @@ function tierBadge(r, size = 'sm') {
   return `<span class="inline-block align-middle rounded-md border font-black uppercase tracking-wide ${pad} ${T.cls}" data-tip="${esc(T.tip)}" title="${esc(T.tip)}">${T.icon} ${T.label}</span>`;
 }
 
+function sgn(v) { return v === null || v === undefined ? '–' : (v >= 0 ? '+' : '') + v + '%'; }
+
 function pct(v) { return v === null || v === undefined ? '–' : Math.round(v * 100) + '%'; }
 
 // "Win 52% · Place 84%" (place shown only where place betting exists).
@@ -89,9 +91,11 @@ function tierRecordTiles(compact = false) {
     return `<div class="bg-[#0d1117] border border-[#1e2638] rounded-lg px-3 py-2">
       <div class="text-[11px] font-black uppercase tracking-wide ${x.tier === 'BANKER' ? 'text-[#ff6600]' : x.tier === 'STRONG' ? 'text-emerald-300' : 'text-sky-300'}">${T.icon || ''} ${T.label || x.tier}s</div>
       <div class="text-xs text-gray-300">${main}</div>
-      ${compact ? '' : `<div class="text-[10px] text-gray-500 mt-0.5">we expected ${Math.round(x.tier === 'PLACE' ? x.pred_place_pct : x.pred_win_pct)}% · ${x.tier === 'PLACE'
-        ? 'place returns need place prices (not stored yet)'
-        : `win bets at Betfair SP ${x.roi_bsp_net >= 0 ? '+' : ''}${x.roi_bsp_net}% after commission`}</div>`}
+      ${compact ? '' : `<div class="text-[10px] text-gray-500 mt-0.5">we expected ${Math.round(x.tier === 'PLACE' ? x.pred_place_pct : x.pred_win_pct)}%${x.tier === 'PLACE'
+        ? '' : ` · win bets at Betfair SP ${sgn(x.roi_bsp_net)}`}</div>
+        <div class="text-[10px] text-gray-500">${x.place_priced
+          ? `place bets at Betfair place SP ${sgn(x.place_roi_net)} (${x.place_priced} priced)${x.place_value_n ? ` · <span class="text-gray-300">at or above our place price ${sgn(x.place_value_roi)} (${x.place_value_n})</span>` : ''}`
+          : 'place returns appear once Betfair publishes the month'}</div>`}
     </div>`;
   };
   return `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${rec.map(tile).join('')}</div>
@@ -130,8 +134,9 @@ function bestChanceRow(race, r) {
         </div>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
           ${chanceLine(r)}
-          ${take ? `<span class="text-[11px] font-mono-numbers text-gray-400" title="Our fair price. Below this the bet is not worth it.">Take <b class="text-[#ffa366]">${money(take)}+</b></span>` : ''}
-          ${now && !resulted ? `<span class="text-[11px] font-mono-numbers text-gray-500" title="Average bookmaker price now. It carries the bookies' margin, so it usually sits under our price; Betfair SP is usually better.">bookies ${money(now)}${priceOk ? ' <span class="text-emerald-400">✓</span>' : ''}</span>` : ''}
+          ${take && t !== 'PLACE' ? `<span class="text-[11px] font-mono-numbers text-gray-400" title="Our fair win price. Below this the win bet is not worth it.">Win: take <b class="text-[#ffa366]">${money(take)}+</b></span>` : ''}
+          ${r._place > 0 ? `<span class="text-[11px] font-mono-numbers text-gray-400" title="Our fair place price (1 / place chance). Bet the place only at this price or better, e.g. on the Betfair place market.">Place: take <b class="text-sky-300">${money(1 / r._place)}+</b></span>` : ''}
+          ${now && !resulted && t !== 'PLACE' ? `<span class="text-[11px] font-mono-numbers text-gray-500" title="Average bookmaker price now. It carries the bookies' margin, so it usually sits under our price; Betfair SP is usually better.">bookies ${money(now)}${priceOk ? ' <span class="text-emerald-400">✓</span>' : ''}</span>` : ''}
         </div>
       </div>
     </div>`;
@@ -154,7 +159,7 @@ function renderBestChances() {
         <h3 class="text-white font-black text-xl">Best chances today</h3>
         <span class="text-xs text-gray-400">${summary || 'no tiered runners left today'}</span>
       </div>
-      <p class="text-[11px] text-gray-500 mt-1 mb-2">The horses most likely to win or place, by our numbers. Bet at the <b class="text-gray-300">Betfair SP</b> (on our records it beats the bookies' price), and pass if the price is under <span class="text-[#ffa366]">Take</span>.</p>
+      <p class="text-[11px] text-gray-500 mt-1 mb-2">The horses most likely to win or place, by our numbers. Only bet at our <b class="text-gray-300">take</b> price or better: <span class="text-[#ffa366]">win</span> at the Betfair SP (on our records it beats the bookies), <span class="text-sky-300">place</span> on the Betfair place market.</p>
       ${picks.map(x => bestChanceRow(x.race, x.r)).join('') || '<div class="text-gray-500 text-sm py-3 border-t border-[#1e2638]">No banker, strong or place chances on this card.</div>'}
       <div id="tierRecordBox" class="mt-3 pt-3 border-t border-[#1e2638]">${tierRecordTiles(true)}</div>
     </div>`;
