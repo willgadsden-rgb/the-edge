@@ -99,14 +99,20 @@ function renderPlays() {
   box.innerHTML = `
     ${watch.length ? `<div class="bg-[#11151d] border border-sky-500/40 rounded-xl p-4 mb-6"><span class="text-sky-300 font-black text-sm uppercase tracking-widest">On this card</span>
       <div class="flex flex-wrap gap-2 mt-2">${watch.map(x => `<button onclick="selectView('${x.race.race_id}')" class="px-2.5 py-1 rounded-md bg-[#0d1117] border border-[#1e2638] text-xs hover:border-sky-400"><span class="text-sky-300">${x.kind}</span> <b class="text-white">${esc(x.r.horse_name)}</b> <span class="text-gray-500">R${x.race.race_number} · ${money(x.r._market)}</span></button>`).join('')}</div></div>` : ''}
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-      ${card('★ High-percentage plays', 'Passes every rule: our chance 25%+, price at or above ours, top-2 form, maps well, suited by the going, no fade angle. Each one is paper-bet automatically and graded in Track Record.',
+    <details class="bg-[#0d1117] border border-[#1e2638] rounded-xl">
+      <summary class="cursor-pointer select-none px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+        <span class="text-sm font-bold text-gray-300">More signals: strict rule plays, near misses and fades</span>
+        <span class="text-[11px] text-gray-500">${plays.length} plays · ${near.length} near · ${fades.length} fades ▾</span>
+      </summary>
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 p-3 pt-0">
+      ${card('Strict rule plays (test)', 'Passes every rule: our chance 25%+, price at or above ours, top-2 form, maps well, suited by the going, no fade angle. Rare by design. Paper-bet automatically and graded in Track Record.',
         plays.map(x => row(x, esc(x.r.play_reasons || ''))).join('') || '<div class="text-gray-500 text-sm py-2">None on this card right now. That is normal: most days have none or one.</div>', 'border-emerald-500/40')}
       ${card('Strong chances, one rule short', 'Our chance 25%+ but failing a single rule. Worth a look; the missing rule is shown.',
         near.slice(0, 8).map(x => row(x, `<span class="text-amber-300">✗ ${esc((x.c.miss || [])[0] || '')}</span>`)).join('') || '<div class="text-gray-500 text-sm py-2">None.</div>', 'border-amber-500/30')}
       ${card('Fades: think twice', 'The model rates these 20%+ below the market\'s own chance. Lay candidates, or leave them out of multis.',
         fades.slice(0, 10).map(x => row(x, `market ${num((x.r._pmkt || 0) * 100, 0)}%`)).join('') || '<div class="text-gray-500 text-sm py-2">None on this card.</div>', 'border-red-500/30')}
-    </div>`;
+    </div>
+    </details>`;
 }
 
 // ---------------------------------------------------------------- Rising Stars + blackbook
@@ -222,6 +228,7 @@ const KIND_INFO = {
 async function loadRecord() {
   const box = document.getElementById('recordBody');
   box.innerHTML = '<div class="p-6 text-gray-400 text-sm">Grading the paper bets…</div>';
+  if (typeof loadTierRecord === 'function') await loadTierRecord(true);
   const { data: bets, error } = await sb.from('edge_paper_bets').select('*').order('flagged_at', { ascending: false }).limit(5000);
   if (error) { box.innerHTML = `<div class="p-6 text-amber-300 text-sm">The paper-bet ledger switches on after the next engine run. (${esc(error.message)})</div>`; return; }
   const ids = [...new Set((bets || []).map(b => b.race_id))];
@@ -257,6 +264,8 @@ function renderRecord() {
   const target = 500, prog = Math.min(100, n / target * 100);
   const money0 = v => (v >= 0 ? '+$' : '−$') + Math.abs(Math.round(v)).toLocaleString();
   box.innerHTML = `
+    ${typeof tierRecordTiles === 'function' && (S.tierRec || []).length ? `<div class="mb-5"><h3 class="text-white font-black text-lg mb-1">Confidence tiers</h3>
+      <p class="text-[11px] text-gray-500 mb-2">How the Banker, Strong and Place tiers from the Best chances board have actually gone, graded on every race we have priced (not just the paper bets below).</p>${tierRecordTiles(false)}</div>` : ''}
     <div class="flex flex-wrap gap-2 mb-3">${tabs}</div>
     <p class="text-[11px] text-gray-500 mb-3">${KIND_INFO[REC.kind][1]} Written to the ledger automatically before the race at the published price and never changed. Staking: to win $100, capped at $75.</p>
     <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-3">

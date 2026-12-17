@@ -117,6 +117,7 @@
         <!-- ALL RACES -->
         <div id="view-all-races" class="hidden space-y-6">
           <div id="alertLog" class="hidden bg-[#11151d] border border-emerald-500/30 rounded-xl px-4 py-2 mb-4"></div>
+          <div id="bestChances" class="mb-6"></div>
           <div id="playsBoard"></div>
           <div id="moneyBoard"></div>
           <div id="biasBoard" class="mt-6"></div>
@@ -182,7 +183,7 @@
                     <th class="p-3 hidden md:table-cell" title="Its best relevant recent run, in lengths against the same par">Ceiling</th>
                     <th class="p-3 hidden md:table-cell" title="How much relevant recent form the rating stands on">Conf</th>
                     <th class="p-3 hidden md:table-cell" title="Run number this preparation; ★ = its best stage on record">Prep</th>
-                    <th class="p-3 hidden md:table-cell" title="The model's win chance before the market blend">Model</th>
+                    <th class="p-3 hidden md:table-cell" title="Win chance from form alone, before the market is blended in. Our actual win chance is the Win % under the horse's name.">Form only</th>
                     <th class="p-3 text-[#ffa366]" title="Our price: model blended with the de-vigged market, re-normalised to a 100% book">True Odds</th>
                     <th class="p-3 text-white" title="Current Form King price (average across bookmakers)">Live</th>
                     <th class="p-3" title="Value against our price after commission">Edge</th>
@@ -327,13 +328,22 @@
       <section id="section-guide" class="hidden">
         <div class="bg-[#11151d] border border-[#1e2638] rounded-xl p-6 space-y-3 text-sm text-gray-300 max-w-3xl">
           <h2 class="text-white font-black text-xl uppercase tracking-widest">How to read it</h2>
+          <div class="bg-[#0d1117] border border-[#ff6600]/40 rounded-lg p-4 space-y-2">
+            <p class="text-white font-black">Start here: Best chances today</p>
+            <p>The board at the top of Live Cards lists the horses most likely to win or place, race by race. Every runner also shows <b class="text-white">Win</b> and <b class="text-white">Place</b>: our chance to win, and to run in the paid places (3 places with 8+ starters, 2 with 5–7).</p>
+            <p><span class="pill" style="background:#ff6600;color:#000">🔒 BANKER</span> win chance 40%+ ·
+               <span class="pill border border-emerald-500/60 text-emerald-300">★ STRONG</span> win chance 30–40% ·
+               <span class="pill border border-sky-500/60 text-sky-300">◎ PLACE</span> place chance 60%+ (a place or each-way bet).</p>
+            <p><b class="text-white">Take $X+</b> is our fair price: below it the bet is not worth it. On our records the <b class="text-white">Betfair SP</b> (after its 8% commission) has paid better than the best bookmaker price at every price range, so that is the default place to bet.</p>
+            <p>High-percentage does not mean easy money: the market rates these horses highly too. Track Record grades every tier on every race so you can see how they really go.</p>
+          </div>
           <p><b class="text-white">Form L</b>: the horse's expected run today in lengths against the typical winner of this class at this level of track (metro, provincial, country). <b class="text-emerald-400">Green</b> 0 or better = good enough to win. <b class="text-amber-300">Yellow</b> = within 2 lengths under: around the mark, needs a little improvement or a soft race. <b class="text-red-400">Red</b> = more than 2 lengths under. So &minus;2.3L means it rates about 2&frac13; lengths behind a typical winner of today's race.</p>
           <p><b class="text-white">Next to the name</b>: its average rating over the last 5 rated runs (in brackets), the Pattern Lab angles (▲ market under-rates, ▼ over-rates), and today's track condition: <b class="text-emerald-400">✓</b> suited (wins 25%+ or places half the time there, or rates 2+ points better there), <b class="text-amber-300">~</b> fair, <b class="text-red-400">✗</b> poor (3+ runs there without a win and rarely placing), <b>?</b> never raced on it. Click the horse for its full dry / soft / heavy / synthetic record.</p>
           <p><b class="text-white">Ask The Edge</b>: the analyst tab. It reads the same snapshot you are looking at — our book, the plays and fades, the map, the bias, the stars, the paper record — and answers questions about it: bet of the day, build me a quaddy, read this race, how are we actually going. It has no live market, no form guide and no knowledge of current promotions, and it will not promise a winner. It needs an Anthropic API key set in Netlify (ANTHROPIC_API_KEY) before it will answer.</p>
           <p><b class="text-white">Exotics &amp; Quaddy</b>: build an exacta, trifecta or first four off our own prices, or a quaddy across any legs with a budget. It shows the lines, the cost, our chance of collecting and the dividend the pool must beat for the bet to be worth taking. Placings use the Harville rule, which slightly flatters short-priced horses in second and third.</p>
           <p><b class="text-white">Alerts</b>: the bell in the toolbar. While the tab is open it watches prices and tells you when a play drifts out to our minimum price, when a value flag appears, and when a play or blackbook horse is being backed. Turn on auto prices as well, or there is nothing new to watch.</p>
           <p><b class="text-white">Last start, read against the day</b>: the engine works out each past meeting's bias from its own winners (never on fewer than five) and marks a horse that beat it <b class="text-emerald-400">↑ beat the day</b> or one that got every favour <b class="text-red-400">↓ had it easy</b>. Each line in Last runs carries its own flags, including a horse that rated the best run in the race without winning.</p>
-          <p><b class="text-white">★ Plays board</b> (top of Live Cards): the high-percentage shortlist. A runner is a play only when it passes every rule — our chance 25%+, the price at or above our own, top-2 form in the race with decent depth, maps in the first half of the field without a 3-wide or pocketed tag, not poor on today's going, and no fade angle. Beside it sit the <b>strong chances one rule short</b> (the missing rule is named) and the <b>fades</b>. Open any runner to see the rules ticked and crossed.</p>
+          <p><b class="text-white">Strict rule plays</b> (under "More signals" on Live Cards): a stricter test list. A runner is a play only when it passes every rule — our chance 25%+, the price at or above our own, top-2 form in the race with decent depth, maps in the first half of the field without a 3-wide or pocketed tag, not poor on today's going, and no fade angle. Beside it sit the <b>strong chances one rule short</b> (the missing rule is named) and the <b>fades</b>. Open any runner to see the rules ticked and crossed.</p>
           <p><b class="text-white">Stars &amp; Blackbook</b>: Rising Stars are lightly raced horses (8 starts or fewer) that ran a new peak or are climbing, within 1.5 lengths of a winning standard for their class. Tap ☆ on any horse to add it to the blackbook; when a starred or blackbooked horse turns up on a card we've loaded, a green button appears on the plays board and in the list.</p>
           <p><b class="text-white">Track Record</b>: every play, value flag, top pick and fade is written to a paper ledger before the race at the price we published and never changed. It grades them against the result and the Betfair SP — winners against expected, P&amp;L at $100-to-win staking, ROI at BSP after commission, and how often we beat the BSP. "Proven" means 500+ graded bets, more winners than expected, a positive return at BSP and beating the BSP more often than not. Until then it's a test, not a tip.</p>
           <p><b class="text-white">Jockey, stable and trials</b>: beside the rider's name are the jockey's and trainer's 12-month strike rates (green 15%+, red under 6%), the jockey-for-trainer combination, a ▲/▼ class move against last start's par, a first-starter flag and the latest jump-out. The full records, plus Form King's own expected and peak figures, are in the horse's panel.</p>
@@ -370,6 +380,7 @@
   </div>
 
 <script src="silks.js"></script>
+<script src="chances.js"></script>
 <script src="features.js"></script>
 <script src="race-tabs.js"></script>
 <script src="compare.js"></script>
@@ -452,6 +463,7 @@
       r._pmkt = rawTot > 0 && raw[r.horse_name] ? raw[r.horse_name] / rawTot : null;
       r._fade = !!(race._v2 && race.v2_fades && r._pmkt && r._p <= r._pmkt / 1.2 && r._market >= VALUE_ODDS[0] && r._market <= VALUE_ODDS[1]);
     });
+    if (typeof placeChances === 'function') placeChances(active);
     return rows;
   }
 
@@ -555,20 +567,22 @@
             ${race.result_in ? '<span class="pill sect-green">RESULT IN</span>' : values.length ? `<span class="pill sect-green">${values.length} VALUE</span>` : ''}
           </div>
           <table class="w-full font-mono-numbers text-xs">
-            <thead class="text-gray-500 text-[10px] uppercase"><tr><th class="text-left py-1">Horse</th><th class="text-right">Form L</th><th class="text-right">True</th><th class="text-right">Live</th><th class="text-right">Edge</th></tr></thead>
+            <thead class="text-gray-500 text-[10px] uppercase"><tr><th class="text-left py-1">Horse</th><th class="text-right">Win</th><th class="text-right">Place</th><th class="text-right hidden sm:table-cell">Form L</th><th class="text-right">True</th><th class="text-right">Live</th></tr></thead>
             <tbody>${book.slice(0, 4).map(r => `
               <tr class="border-t border-[#1e2638]">
-                <td class="py-1.5 text-white font-sans font-bold">${r.saddlecloth ?? ''}. ${esc(r.horse_name)} ${r._value ? '✅' : ''}${race.result_in && r.finish_pos ? ` <span class="text-gray-500 font-normal">(${r.finish_pos})</span>` : ''}</td>
-                <td class="text-right ${r.form_gap_l >= 0 ? 'text-emerald-400' : 'text-gray-300'}">${signed(r.form_gap_l, 1, 'L')}</td>
+                <td class="py-1.5 text-white font-sans font-bold">${r.saddlecloth ?? ''}. ${esc(r.horse_name)} ${typeof tierBadge === 'function' ? tierBadge(r, 'xs') : ''}${race.result_in && r.finish_pos ? ` <span class="text-gray-500 font-normal">(${r.finish_pos})</span>` : ''}</td>
+                <td class="text-right text-white">${pct(r._p)}</td>
+                <td class="text-right text-gray-300">${pct(r._place)}</td>
+                <td class="text-right hidden sm:table-cell ${r.form_gap_l >= 0 ? 'text-emerald-400' : 'text-gray-300'}">${signed(r.form_gap_l, 1, 'L')}</td>
                 <td class="text-right text-[#ffa366]">${money(r._fair)}</td>
                 <td class="text-right text-white">${money(r._market)}</td>
-                <td class="text-right ${r._edge > 0 ? 'text-emerald-400' : 'text-gray-500'}">${r._edge === null ? '–' : signed(r._edge * 100, 0, '%')}</td>
               </tr>`).join('')}</tbody>
           </table>
         </div>`);
     });
     document.getElementById('cardSummary').innerHTML = meetingStatusBar() + (lines.join('') || '<div class="text-gray-500">No races.</div>');
     document.getElementById('allRacesCards').innerHTML = cards.join('');
+    if (typeof renderBestChances === 'function') renderBestChances();
     renderPlays();
     renderMoney();
     renderBias();
@@ -593,11 +607,11 @@
     // Row 1: pricing (upcoming) or result (run races)
     const priceRow = resulted
       ? `${box('SP', money(r.result_sp), 'text-gray-200')}${box('BSP', money(r.result_bsp), 'text-gray-200')}${box('Margin', r.finish_pos === 1 ? signed(r.margin, 1) : num(r.margin === null ? null : Math.abs(r.margin), 1), 'text-gray-200')}${box('Ran', r.result_rating ? num(r.result_rating, 1) : '–', 'text-white')}`
-      : `${box('True', money(r._fair), 'text-[#ffa366]')}${box('Live', money(r._market), 'text-white')}${box('Edge', r._edge === null ? '–' : signed(r._edge * 100, 0, '%'), r._edge > 0 ? 'text-emerald-400' : 'text-gray-400')}${box('Form L', signed(r.form_gap_l, 1, 'L'), formClass(r.form_gap_l))}`;
+      : `${box('True', money(r._fair), 'text-[#ffa366]')}${box('Live', money(r._market), 'text-white')}${box('Edge', r._edge === null ? '–' : signed(r._edge * 100, 0, '%'), edgeCls(r))}${box('Form L', signed(r.form_gap_l, 1, 'L'), formClass(r.form_gap_l))}`;
     // Row 2: form profile. Run races swap Model (frozen) for Form L.
     const formRow = resulted
       ? `${box('Form L', signed(r.form_gap_l, 1, 'L'), formClass(r.form_gap_l))}${box('Ceiling', signed(r.ceiling_gap_l, 1, 'L'), 'text-gray-300')}${boxS('Conf', esc(r.form_confidence || '–'), 'text-gray-400')}${boxS('Prep', (esc(r.prep_stage || '–')) + (best ? ' <span class="text-[#ff6600]">★</span>' : ''), 'text-gray-300')}`
-      : `${box('Ceiling', signed(r.ceiling_gap_l, 1, 'L'), 'text-gray-300')}${boxS('Conf', esc(r.form_confidence || '–'), 'text-gray-400')}${boxS('Prep', (esc(r.prep_stage || '–')) + (best ? ' <span class="text-[#ff6600]">★</span>' : ''), 'text-gray-300')}${box('Model', r._pmodel === null ? '–' : num(r._pmodel * 100, 1) + '%', 'text-gray-300')}`;
+      : `${box('Ceiling', signed(r.ceiling_gap_l, 1, 'L'), 'text-gray-300')}${boxS('Conf', esc(r.form_confidence || '–'), 'text-gray-400')}${boxS('Prep', (esc(r.prep_stage || '–')) + (best ? ' <span class="text-[#ff6600]">★</span>' : ''), 'text-gray-300')}${box('Form only', r._pmodel === null ? '–' : num(r._pmodel * 100, 1) + '%', 'text-gray-400')}`;
     const signals = `${angleTags(r, race)}${goingTag(r, race)}${upgradeBadge(r)}`;
     const last5 = typeof ratedRuns === 'function' ? ratedRuns(r, race) : '';
     return `<div class="bg-[#11151d] border border-[#1e2638] rounded-xl p-3 ${r._scratched ? 'opacity-40' : ''}" onclick="toggleRow('${race.race_id}', ${hq})">
@@ -606,6 +620,7 @@
         <div class="min-w-0 flex-1">
           <div class="text-white font-bold text-[15px] leading-tight">${resulted ? finishChip(r, race) : ''}${r.saddlecloth ?? ''}. ${esc(r.horse_name)}${r.barrier ? ` <span class="text-gray-500 font-normal text-xs">(${r.barrier})</span>` : ''}${avgBadge(r)}</div>
           <div class="text-[11px] text-gray-400 mt-0.5">${num(r.weight, 1)}kg · ${esc(r.jockey || '–')} · ${esc(r.trainer || '–')}${r.settle_rank ? ` · map ${r.settle_rank}` : ''}</div>
+          ${r._p > 0 ? `<div class="mt-1 flex flex-wrap items-center gap-2">${tierBadge(r)}${chanceLine(r)}</div>` : ''}
         </div>
       </div>
       <div class="grid grid-cols-4 gap-2 mt-3">${priceRow}</div>
@@ -637,6 +652,7 @@
           ? "Prices from the model fitted on every runner in every Australian race from Betfair's own results, with our Form King ratings on top, re-normalised to a 100% book"
           : 'Prices from the model fitted on our results (form signals on top of the market), re-normalised to a 100% book') : chip('⚖️ 70/30 blend', 'Prices from the 70% market / 30% form-model blend')) +
       raceStatusChip(race, allRows) +
+      (typeof raceTierChip === 'function' ? raceTierChip(race, allRows) : '') +
       (scr.length ? chip(`✂️ Scratched: ${scr.map(r => (r.saddlecloth ?? '') + ' ' + esc(r.horse_name)).join(', ')}`) : '') +
       paceVerdict(race, allRows);
     renderRaceTab(race);
@@ -654,6 +670,7 @@
           <td class="p-3 font-sans">
             <div class="text-white font-bold">${finishChip(r, race)}<button class="hover:text-[#ff6600] underline decoration-dotted decoration-gray-600 underline-offset-4" title="Open full form" onclick='event.stopPropagation();openHorse(${JSON.stringify(r.horse_name).replace(/'/g, "&#39;")})'>${esc(r.horse_name)}</button> ${r.gear_changes ? `<span class="pill sect-yellow ml-1" title="${esc(r.gear_changes)}">GEAR</span>` : ''}${avgBadge(r)}${upgradeBadge(r)} <span class="inline-flex flex-wrap gap-0.5 align-middle ml-1">${angleTags(r, race)}${goingTag(r, race)}</span></div>
             <div class="text-[10px] text-gray-500">${esc(r.jockey || '–')}${r.apprentice_claim ? ` (a${num(r.apprentice_claim, 1)})` : ''} · ${esc(r.trainer || '–')} · ${num(r.weight, 1)}kg ${riderTags(r)}</div>
+            ${r._p > 0 ? `<div class="mt-1 flex flex-wrap items-center gap-2">${tierBadge(r, 'xs')}${chanceLine(r, 'text-[10px]')}</div>` : ''}
             <div class="mt-1.5">${ratedRuns(r, race)}</div>
           </td>
           <td class="p-3 hidden md:table-cell">${r.barrier ?? ''}</td>
@@ -665,7 +682,7 @@
           <td class="p-3 text-gray-300 hidden md:table-cell">${r._pmodel === null ? '–' : num(r._pmodel * 100, 1) + '%'}${modBadge(r)}</td>
           <td class="p-3 text-[#ffa366] font-bold">${money(r._fair)}</td>
           <td class="p-3 text-white font-bold">${money(r._market)}${steam}${moveChip(r)}</td>
-          <td class="p-3 ${r._edge > 0 ? 'text-emerald-400' : 'text-gray-500'}">${r._edge === null ? '–' : signed(r._edge * 100, 0, '%')}</td>
+          <td class="p-3 ${edgeCls(r)}">${r._edge === null ? '–' : signed(r._edge * 100, 0, '%')}</td>
           <td class="p-3 text-gray-400 hidden md:table-cell">${money(r._mao)}</td>
           <td class="p-3">${resulted ? resultCell(r) : betCell(r, race)}</td>
         </tr>
