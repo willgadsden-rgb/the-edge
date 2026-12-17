@@ -61,17 +61,35 @@ def _int(v):
     return int(x) if x is not None else None
 
 
+def _date(v):
+    """Betfair's files mix 2025-04-13, 13/04/2025 and either with a time on the end."""
+    s = (v or "").strip().split(" ")[0].split("T")[0]
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
+    if m:
+        y, mo, d = m.groups()
+    else:
+        m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{2,4})$", s)
+        if not m:
+            return None
+        d, mo, y = m.groups()
+        y = "20" + y if len(y) == 2 else y
+    try:
+        return date(int(y), int(mo), int(d)).isoformat()
+    except ValueError:
+        return None
+
+
 def _rows(text):
     """Victorian runners from one month's CSV text."""
     out = []
     for r in csv.DictReader(io.StringIO(text)):
         if (r.get("STATE_CODE") or "").upper() != STATE or not r.get("WIN_MARKET_ID"):
             continue
-        k = hkey(r.get("SELECTION_NAME"))
-        if not k:
+        k, day = hkey(r.get("SELECTION_NAME")), _date(r.get("LOCAL_MEETING_DATE"))
+        if not k or not day:
             continue
         out.append((
-            r["WIN_MARKET_ID"], r.get("PLACE_MARKET_ID") or None, r["LOCAL_MEETING_DATE"][:10],
+            r["WIN_MARKET_ID"], r.get("PLACE_MARKET_ID") or None, day,
             r.get("TRACK"), _int(r.get("RACE_NO")), _int(r.get("TAB_NUMBER")), r.get("SELECTION_NAME"), k,
             int((r.get("WIN_RESULT") or "").upper() == "WINNER"),
             int((r.get("PLACE_RESULT") or "").upper() == "WINNER"),
